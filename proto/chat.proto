@@ -2,7 +2,61 @@ syntax = "proto3";
 
 package chat;
 
-service Chat{
-  
+// One-to-one messaging between users. Callers (the gateway) pass the
+// authenticated user's id; this service never trusts ids from end users.
+service Chat {
+  rpc SendMessage(SendMessageRequest) returns (ChatMessage);
+  rpc GetMessages(GetMessagesRequest) returns (GetMessagesResponse);
+  rpc GetConversations(UserRequest) returns (GetConversationsResponse);
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
 }
 
+message ChatMessage {
+  string id = 1;
+  string senderId = 2;
+  string receiverId = 3;
+  string text = 4;
+  string createdAt = 5;  // ISO-8601
+  string readAt = 6;     // ISO-8601, empty while unread
+}
+
+message SendMessageRequest {
+  string senderId = 1;
+  string receiverId = 2;
+  string text = 3;
+}
+
+message GetMessagesRequest {
+  string userId = 1;
+  string otherUserId = 2;
+  string before = 3;  // ISO-8601 cursor: return messages older than this; empty = latest
+  int32 limit = 4;    // default 30, max 100
+}
+
+message GetMessagesResponse {
+  repeated ChatMessage messages = 1;  // oldest first
+  bool hasMore = 2;
+}
+
+message UserRequest {
+  string userId = 1;
+}
+
+message Conversation {
+  string otherUserId = 1;
+  ChatMessage lastMessage = 2;
+  int32 unreadCount = 3;
+}
+
+message GetConversationsResponse {
+  repeated Conversation conversations = 1;  // most recent first
+}
+
+message MarkReadRequest {
+  string userId = 1;       // reader
+  string otherUserId = 2;  // whose messages to mark read
+}
+
+message MarkReadResponse {
+  int32 updated = 1;
+}

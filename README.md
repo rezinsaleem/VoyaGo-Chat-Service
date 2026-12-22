@@ -1,6 +1,6 @@
 # VoyaGo Chat Service
 
-Message persistence for rider/passenger chat. Currently a skeleton: the RPCs are being implemented in Phase 3 of the roadmap.
+One-to-one messaging between passengers and drivers: persisted messages, paginated history (cursor-based), an inbox of conversations with unread counts, and read receipts. Real-time delivery is handled by the gateway's Socket.IO server, which calls this service.
 
 It is a gRPC service (contract in [`proto/`](proto/)) that the
 [API Gateway](https://github.com/rezinsaleem/VoyaGo-ApiGateway) calls. Architecture, the

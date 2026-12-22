@@ -2,7 +2,10 @@ import path from 'path';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import { env } from './config/env';
+import ChatController from './controllers/chatController';
 import { connectDB, disconnectDB } from './config/mongo';
+
+const chatController = new ChatController();
 
 // proto/ sits at the repo root, one level above both src/ and dist/.
 const PROTO_PATH = path.resolve(__dirname, '../proto/chat.proto');
@@ -25,13 +28,12 @@ if (!serviceDef) {
 
 const server = new grpc.Server();
 
-// chat.proto declares no RPCs yet (implemented in Phase 3), and grpc-js refuses to
-// register an empty service, so only add it once it has methods.
-if (Object.keys(serviceDef).length > 0) {
-  server.addService(serviceDef, {});
-} else {
-  console.warn('Chat service has no RPCs defined yet; starting without handlers');
-}
+server.addService(serviceDef, {
+  SendMessage: chatController.sendMessage,
+  GetMessages: chatController.getMessages,
+  GetConversations: chatController.getConversations,
+  MarkRead: chatController.markRead,
+});
 
 async function start(): Promise<void> {
   await connectDB();
