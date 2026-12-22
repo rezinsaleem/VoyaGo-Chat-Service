@@ -82,7 +82,12 @@ describe('getMessages', () => {
     const conversationId = conversationIdFor(alice, bob);
     await MessageModel.insertMany(
       Array.from({ length: 5 }, (_, i) => ({
-        conversationId, senderId: alice, receiverId: bob, text: `same${i}`, createdAt: at, updatedAt: at,
+        conversationId,
+        senderId: alice,
+        receiverId: bob,
+        text: `same${i}`,
+        createdAt: at,
+        updatedAt: at,
       })),
     );
     const seen: string[] = [];

@@ -1,5 +1,9 @@
 import { isValidObjectId } from 'mongoose';
-import MessageModel, { MAX_MESSAGE_LENGTH, MessageDoc, conversationIdFor } from '../entities/message';
+import MessageModel, {
+  MAX_MESSAGE_LENGTH,
+  MessageDoc,
+  conversationIdFor,
+} from '../entities/message';
 
 /** Thrown for bad input; the controller maps it to gRPC INVALID_ARGUMENT. */
 export class ValidationError extends Error {}
@@ -67,12 +71,19 @@ const NEWEST_FIRST = { createdAt: -1, _id: -1 } as const;
  * One page of a conversation, oldest first. `before` is the id of the oldest
  * message the caller already has; the page holds the messages just before it.
  */
-export async function getMessages(userId: string, otherUserId: string, before?: string, limit?: number) {
+export async function getMessages(
+  userId: string,
+  otherUserId: string,
+  before?: string,
+  limit?: number,
+) {
   requireUserId(userId, 'userId');
   requireUserId(otherUserId, 'otherUserId');
   const pageSize = Math.min(Math.max(limit || DEFAULT_PAGE, 1), MAX_PAGE);
 
-  const filter: Record<string, unknown> = { conversationId: conversationIdFor(userId, otherUserId) };
+  const filter: Record<string, unknown> = {
+    conversationId: conversationIdFor(userId, otherUserId),
+  };
   if (before) {
     if (!isValidObjectId(before)) throw new ValidationError('before is not a valid message id');
     const cursor = await MessageModel.findOne(

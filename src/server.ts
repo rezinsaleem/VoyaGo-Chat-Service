@@ -30,12 +30,15 @@ if (!serviceDef) {
 
 const server = new grpc.Server();
 
-server.addService(serviceDef, instrument({
-  SendMessage: chatController.sendMessage,
-  GetMessages: chatController.getMessages,
-  GetConversations: chatController.getConversations,
-  MarkRead: chatController.markRead,
-}));
+server.addService(
+  serviceDef,
+  instrument({
+    SendMessage: chatController.sendMessage,
+    GetMessages: chatController.getMessages,
+    GetConversations: chatController.getConversations,
+    MarkRead: chatController.markRead,
+  }),
+);
 
 async function start(): Promise<void> {
   await connectDB();
