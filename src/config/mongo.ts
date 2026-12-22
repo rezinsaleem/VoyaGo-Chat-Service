@@ -1,22 +1,14 @@
-import 'dotenv/config';
 import mongoose from 'mongoose';
+import { env } from './env';
 
-const connectDB = async (): Promise<void> => {
-  try {
-    const MONGO_URL =
-      process.env.NODE_ENV === 'dev'
-        ? process.env.MONGO_URL_DEV
-        : process.env.MONGO_URL_PRO;
-    if (!MONGO_URL) {
-      throw new Error('MONGO_URL is not defined in environment variables.');
-    }
+/** Connects to MongoDB; rejects (so startup fails fast) if the database is unreachable. */
+export async function connectDB(): Promise<void> {
+  await mongoose.connect(env.MONGO_URI, { serverSelectionTimeoutMS: 10_000 });
+  console.log('MongoDB connected');
+}
 
-    await mongoose.connect(`${MONGO_URL}/VoyaGo-Chat`);
-
-    console.log('Database connected successfully');
-  } catch (error) {
-    console.error('Error connecting to MongoDB:', error);
-  }
-};
+export async function disconnectDB(): Promise<void> {
+  await mongoose.disconnect();
+}
 
 export default connectDB;
