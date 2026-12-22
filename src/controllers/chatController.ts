@@ -1,5 +1,6 @@
 import { status as GrpcStatus, ServerUnaryCall, sendUnaryData } from '@grpc/grpc-js';
 import * as chat from '../services/chatService';
+import { logger } from '../observability/logger';
 
 /** Adapts an async handler to grpc-js, mapping errors to gRPC status codes. */
 function unary<Req, Res>(handler: (req: Req) => Promise<Res>) {
@@ -11,7 +12,7 @@ function unary<Req, Res>(handler: (req: Req) => Promise<Res>) {
         callback({ code: GrpcStatus.INVALID_ARGUMENT, message: err.message });
         return;
       }
-      console.error('Chat RPC failed:', (err as Error).message);
+      logger.error('Chat RPC failed:', (err as Error).message);
       callback({ code: GrpcStatus.INTERNAL, message: 'Chat service error' });
     }
   };

@@ -2,8 +2,10 @@ import path from 'path';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import { env } from './config/env';
+import { instrument } from './observability/grpc';
 import ChatController from './controllers/chatController';
 import { connectDB, disconnectDB } from './config/mongo';
+import { logger } from './observability/logger';
 
 const chatController = new ChatController();
 
@@ -22,18 +24,18 @@ const packageDef = protoLoader.loadSync(PROTO_PATH, {
 const grpcObject = grpc.loadPackageDefinition(packageDef) as any;
 const serviceDef = grpcObject.chat?.Chat?.service;
 if (!serviceDef) {
-  console.error('Failed to load the Chat service from chat.proto');
+  logger.error('Failed to load the Chat service from chat.proto');
   process.exit(1);
 }
 
 const server = new grpc.Server();
 
-server.addService(serviceDef, {
+server.addService(serviceDef, instrument({
   SendMessage: chatController.sendMessage,
   GetMessages: chatController.getMessages,
   GetConversations: chatController.getConversations,
   MarkRead: chatController.markRead,
-});
+}));
 
 async function start(): Promise<void> {
   await connectDB();
@@ -43,18 +45,18 @@ async function start(): Promise<void> {
       err ? reject(err) : resolve(),
     );
   });
-  console.log(`Chat-Service gRPC server listening on ${address}`);
+  logger.info(`Chat-Service gRPC server listening on ${address}`);
 }
 
 async function shutdown(signal: string): Promise<void> {
-  console.log(`${signal} received, shutting down Chat-Service`);
+  logger.info(`${signal} received, shutting down Chat-Service`);
   setTimeout(() => process.exit(1), 10_000).unref();
   try {
     await new Promise<void>((resolve) => server.tryShutdown(() => resolve()));
     await disconnectDB();
     process.exit(0);
   } catch (err) {
-    console.error('Error during shutdown:', err);
+    logger.error('Error during shutdown:', err);
     process.exit(1);
   }
 }
@@ -63,6 +65,6 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
 
 start().catch((err) => {
-  console.error('Failed to start Chat-Service:', err);
+  logger.error('Failed to start Chat-Service:', err);
   process.exit(1);
 });
