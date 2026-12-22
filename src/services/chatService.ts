@@ -60,7 +60,13 @@ export async function sendMessage(senderId: string, receiverId: string, text: st
   return toDto(message);
 }
 
-/** One page of a conversation, oldest first, older than the `before` cursor. */
+/** Newest first, with _id breaking ties between messages from the same millisecond. */
+const NEWEST_FIRST = { createdAt: -1, _id: -1 } as const;
+
+/**
+ * One page of a conversation, oldest first. `before` is the id of the oldest
+ * message the caller already has; the page holds the messages just before it.
+ */
 export async function getMessages(userId: string, otherUserId: string, before?: string, limit?: number) {
   requireUserId(userId, 'userId');
   requireUserId(otherUserId, 'otherUserId');
@@ -68,14 +74,22 @@ export async function getMessages(userId: string, otherUserId: string, before?: 
 
   const filter: Record<string, unknown> = { conversationId: conversationIdFor(userId, otherUserId) };
   if (before) {
-    const cursor = new Date(before);
-    if (Number.isNaN(cursor.getTime())) throw new ValidationError('before is not a valid date');
-    filter.createdAt = { $lt: cursor };
+    if (!isValidObjectId(before)) throw new ValidationError('before is not a valid message id');
+    const cursor = await MessageModel.findOne(
+      { _id: before, conversationId: filter.conversationId },
+      { createdAt: 1 },
+    ).lean();
+    if (!cursor) throw new ValidationError('before is not a message in this conversation');
+    // Strictly older in (createdAt, _id) order: nothing is skipped or repeated.
+    filter.$or = [
+      { createdAt: { $lt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, _id: { $lt: cursor._id } },
+    ];
   }
 
   // Fetch one extra to know whether an older page exists.
   const docs = await MessageModel.find(filter)
-    .sort({ createdAt: -1 })
+    .sort(NEWEST_FIRST)
     .limit(pageSize + 1)
     .lean();
   const hasMore = docs.length > pageSize;
@@ -91,7 +105,7 @@ export async function getConversations(userId: string): Promise<ConversationDto[
     unreadCount: number;
   }>([
     { $match: { $or: [{ senderId: userId }, { receiverId: userId }] } },
-    { $sort: { createdAt: -1 } },
+    { $sort: NEWEST_FIRST },
     {
       $group: {
         _id: '$conversationId',
@@ -103,7 +117,7 @@ export async function getConversations(userId: string): Promise<ConversationDto[
         },
       },
     },
-    { $sort: { 'lastMessage.createdAt': -1 } },
+    { $sort: { 'lastMessage.createdAt': -1, 'lastMessage._id': -1 } },
     { $limit: MAX_CONVERSATIONS },
   ]);
 

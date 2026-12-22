@@ -26,8 +26,9 @@ const MessageSchema = new Schema<MessageDoc>(
   { timestamps: true },
 );
 
-// History of one conversation, newest first (pagination by createdAt cursor).
-MessageSchema.index({ conversationId: 1, createdAt: -1 });
+// History of one conversation, newest first. _id breaks createdAt ties (same
+// millisecond) so the order, and so the pagination cursor, is total.
+MessageSchema.index({ conversationId: 1, createdAt: -1, _id: -1 });
 // Inbox: a user's conversations, and unread counts.
 MessageSchema.index({ senderId: 1, createdAt: -1 });
 MessageSchema.index({ receiverId: 1, createdAt: -1 });

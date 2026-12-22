@@ -29,7 +29,7 @@ message SendMessageRequest {
 message GetMessagesRequest {
   string userId = 1;
   string otherUserId = 2;
-  string before = 3;  // ISO-8601 cursor: return messages older than this; empty = latest
+  string before = 3;  // cursor: id of the oldest message already loaded; empty = latest
   int32 limit = 4;    // default 30, max 100
 }
 
